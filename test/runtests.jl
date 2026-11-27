@@ -45,3 +45,4 @@ end
 include("test_spacetime.jl")
 include("test_wavespeed.jl")
 include("test_stability.jl")
+include("test_animation.jl")

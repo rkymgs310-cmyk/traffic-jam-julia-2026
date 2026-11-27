@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>円形道路の渋滞（OVM数値計算）</title>
+<style>
+  body { margin: 0; padding: 12px 16px; background: #fcfcfb; color: #0b0b0b;
+         font-family: system-ui, "Segoe UI", "Yu Gothic UI", sans-serif; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  p { font-size: 13px; color: #52514e; margin: 3px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+  button, select { font: inherit; font-size: 14px; padding: 5px 12px; }
+  #time { flex: 1 1 220px; }
+  #clock { font-variant-numeric: tabular-nums; min-width: 8em; font-weight: 600; }
+  .rings { display: flex; flex-wrap: wrap; gap: 12px; }
+  figure { flex: 1 1 360px; margin: 0; text-align: center; }
+  figcaption { font-size: 14px; font-weight: 600; }
+  canvas { width: 100%; max-width: 480px; height: auto; aspect-ratio: 1; }
+  .stats { font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+  #bar { width: 200px; height: 12px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: #eb6834; }
+</style>
+</head>
+<body>
+<main>
+  <h1>円形道路の車の動き（最適速度モデルの数値計算）</h1>
+  <p>__NOTE__</p>
+  <div class="controls">
+    <button id="play" type="button">再生</button>
+    <label>再生速度
+      <select id="rate">
+        <option value="0.5">0.5倍</option><option value="1">1倍</option>
+        <option value="2" selected>2倍</option><option value="5">5倍</option>
+        <option value="10">10倍</option>
+      </select>
+    </label>
+    <input id="time" type="range" min="0" step="0.1" value="0" aria-label="時刻 [s]">
+    <span id="clock"></span>
+  </div>
+  <div class="legend">
+    <span>速度 0 m/s（濃い＝遅い）</span><span id="bar"></span><span id="vmax"></span>
+    <span class="dot"></span><span>1号車（目印）</span>
+  </div>
+  <div class="rings" id="rings"></div>
+  <p>車は反時計回りに進みます。濃い色の集まり（減速している場所）がどちら向きに移るかを見てください。</p>
+  <p>モデルの車は大きさを持たない点です。円の大きさは車体の寸法を表しません。記録した時刻の間は直線で補間して表示します。実験の映像や測定値ではありません。</p>
+</main>
+<script>
+"use strict";
+const D = __DATA__;
+const N = D.runs[0].x[0].length;
+const tEnd = (D.frames - 1) * D.frameStep;
+const $ = id => document.getElementById(id);
+const color = v => D.colors[Math.round(Math.min(Math.max(v / D.vmax, 0), 1) * 100)];
+
+$("bar").style.background = "linear-gradient(to right," +
+  [0, 20, 40, 60, 80, 100].map(i => D.colors[i]).join(",") + ")";
+$("vmax").textContent = D.vmax + " m/s";
+$("time").max = tEnd;
+
+const views = D.runs.map(run => {
+  const figure = document.createElement("figure");
+  const caption = document.createElement("figcaption");
+  caption.textContent = run.label;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 960;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", run.label + " の車の位置と速度");
+  const stats = document.createElement("p");
+  stats.className = "stats";
+  figure.append(caption, canvas, stats);
+  $("rings").append(figure);
+  return { run, ctx: canvas.getContext("2d"), stats };
+});
+
+function draw(view, t) {
+  const f = t / D.frameStep;
+  const k = Math.min(Math.floor(f), D.frames - 2);
+  const s = Math.min(f - k, 1);
+  const c = view.ctx, mid = 480, R = 390;
+  c.clearRect(0, 0, 960, 960);
+  c.beginPath(); c.arc(mid, mid, R, 0, 2 * Math.PI);
+  c.strokeStyle = "#e1e0d9"; c.lineWidth = 66; c.stroke();
+
+  // driving direction (counterclockwise on screen)
+  c.beginPath(); c.arc(mid, mid, 150, -0.15 * Math.PI, -0.85 * Math.PI, true);
+  c.strokeStyle = "#52514e"; c.lineWidth = 6; c.stroke();
+  const end = -0.85 * Math.PI;
+  const ex = mid + 150 * Math.cos(end), ey = mid + 150 * Math.sin(end);
+  const dx = Math.sin(end), dy = -Math.cos(end);
+  c.beginPath(); c.moveTo(ex + 24 * dx, ey + 24 * dy);
+  c.lineTo(ex - 17 * dy, ey + 17 * dx); c.lineTo(ex + 17 * dy, ey - 17 * dx);
+  c.closePath(); c.fillStyle = "#52514e"; c.fill();
+  c.font = "32px system-ui, sans-serif"; c.textAlign = "center";
+  c.fillText("車の進行方向", mid, mid + 12);
+
+  let low = Infinity, high = -Infinity;
+  for (let i = N - 1; i >= 0; i--) {        // car 1 is drawn last, on top
+    const x = D_lerp(view.run.x, k, s, i);   // unwrapped, so no jump at the seam
+    const v = D_lerp(view.run.v, k, s, i);
+    low = Math.min(low, v); high = Math.max(high, v);
+    const angle = 2 * Math.PI * ((x % D.L) / D.L);
+    c.beginPath();
+    c.arc(mid + R * Math.cos(angle), mid - R * Math.sin(angle), 24, 0, 2 * Math.PI);
+    c.fillStyle = color(v); c.fill();
+    c.lineWidth = i === 0 ? 11 : 3;
+    c.strokeStyle = i === 0 ? "#eb6834" : "#fcfcfb";
+    c.stroke();
+  }
+  view.stats.textContent = "最低速度 " + low.toFixed(1) + " m/s ／ 最高速度 " +
+    high.toFixed(1) + " m/s ／ 速度差 " + (high - low).toFixed(2) + " m/s";
+}
+function D_lerp(frames, k, s, i) { return frames[k][i] + s * (frames[k + 1][i] - frames[k][i]); }
+
+let now = 0, playing = false, last = null;
+function show() {
+  $("time").value = now;
+  $("clock").textContent = "t = " + now.toFixed(1) + " s";
+  views.forEach(view => draw(view, now));
+}
+function setPlaying(on) {
+  playing = on; last = null;
+  $("play").textContent = on ? "一時停止" : "再生";
+}
+function tick(stamp) {
+  if (playing) {
+    if (last !== null) {
+      now = Math.min(tEnd, now + Math.min(stamp - last, 100) / 1000 * Number($("rate").value));
+      show();
+      if (now >= tEnd) setPlaying(false);
+    }
+    last = playing ? stamp : null;
+  }
+  requestAnimationFrame(tick);
+}
+$("play").addEventListener("click", () => {
+  if (!playing && now >= tEnd) { now = 0; show(); }
+  setPlaying(!playing);
+});
+$("time").addEventListener("input", () => { now = Number($("time").value); last = null; show(); });
+
+// optional start time in the address, e.g. ring_animation.html#t=100
+const start = /t=([0-9.]+)/.exec(location.hash);
+if (start) now = Math.min(tEnd, Math.max(0, Number(start[1]) || 0));
+show();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,7 +1,8 @@
 # 引き継ぎメモ（2026-11-27 更新）
 
 ## 状態
-- ブランチは `main`。初回commitはローカルのみ。push・remote作成は未実施。commit・pushは利用者の確認なしに行わない。
+- ブランチは `main`。2026-11-28に公開リポジトリへのpushを決定。commit・pushは利用者の確認なしに行わない。
+- commitの作者・記録者のメールはGitHubのnoreplyアドレスを使う（Gitの設定は変えず、commitごとに指定）。公開前に過去のcommitのメールも書き換えた（ファイル・日時・メッセージは不変、commit IDは変化）。
 - 環境はHPのWindows + Julia 1.13.4。WSLは不要。Smart App Controlは無効化しない。
 - `Manifest.toml` の julia_version は 1.13.0 のまま。
 
@@ -74,4 +75,4 @@
 1. 双安定の範囲（他の a、N=35以上、初期状態への依存）。衝突条件の dt 依存。
 2. 実験・原論文との比較（原論文の本文は未確認）、LWR。
 3. 合体の時期の dt・初期条件への依存。必要ならRK4を比較用に実装する。
-4. GitHubとCI。公開前に、Project.toml の氏名とcommitの作者メールアドレスの扱いを確認する。
+4. CIの結果はGitHubのActionsで確認する。意図的にテストを失敗させて修正する確認は未実施。

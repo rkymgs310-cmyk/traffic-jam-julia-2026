@@ -1,0 +1,10 @@
+# This file is machine-generated - editing it directly is not advised
+
+julia_version = "1.13.0"
+manifest_format = "2.1"
+project_hash = "83932491696f21fbbefc8ebbdb268200e9e9a9f8"
+
+[[deps.TrafficJamSimulation]]
+path = "."
+uuid = "8d7c0e16-44fb-4f0c-9eed-0b8c8ca35420"
+version = "0.1.0"

@@ -1,0 +1,13 @@
+name = "TrafficJamSimulation"
+uuid = "8d7c0e16-44fb-4f0c-9eed-0b8c8ca35420"
+authors = ["Riku Yamagishi"]
+version = "0.1.0"
+
+[compat]
+julia = "1.13"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

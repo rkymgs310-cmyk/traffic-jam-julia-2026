@@ -61,6 +61,8 @@ Simulate dx_i/dt=v_i and dv_i/dt=a*(V(h_i)-v_i) on a ring.
 
 An initial displacement seeds a small perturbation; perfectly uniform
 traffic remains perfectly uniform in this deterministic model.
+Alternatively, `initial_state = (positions = ..., speeds = ...)` gives any
+starting state with unwrapped, ordered positions; `perturbation` is then ignored.
 
 Euler steps use the entire previous state. Cars are assumed point-like;
 crossing is rejected instead of silently changing the car order.
@@ -71,6 +73,7 @@ function simulate_ovm(
     t_final::Float64 = 60.0,
     perturbation::Float64 = 0.20,
     record_every::Int = 50,
+    initial_state = nothing,
 )
     validate(p)
     dt > 0 || throw(ArgumentError("dt must be positive"))
@@ -80,12 +83,24 @@ function simulate_ovm(
     isapprox(n_steps * dt, t_final; atol=1e-9, rtol=0) ||
         throw(ArgumentError("t_final must be a multiple of dt"))
 
-    spacing = p.road_length / p.n_cars
-    abs(perturbation) < spacing / 2 ||
-        throw(ArgumentError("initial displacement must be smaller than half the spacing"))
-    x = [(i - 1) * spacing for i in 1:p.n_cars]
-    x[1] += perturbation
-    v = fill(optimal_velocity(spacing, p), p.n_cars)
+    if initial_state === nothing
+        spacing = p.road_length / p.n_cars
+        abs(perturbation) < spacing / 2 ||
+            throw(ArgumentError("initial displacement must be smaller than half the spacing"))
+        x = [(i - 1) * spacing for i in 1:p.n_cars]
+        x[1] += perturbation
+        v = fill(optimal_velocity(spacing, p), p.n_cars)
+    else
+        # copies, so that the caller's vectors are never modified
+        x = Vector{Float64}(collect(initial_state.positions))
+        v = Vector{Float64}(collect(initial_state.speeds))
+        length(x) == length(v) == p.n_cars ||
+            throw(DimensionMismatch("initial_state needs one position and speed per car"))
+        (all(isfinite, x) && all(isfinite, v) && all(>=(0), v)) ||
+            throw(ArgumentError("initial positions and speeds must be finite, speeds >= 0"))
+        minimum(headways(x, p)) > 0 ||
+            throw(ArgumentError("initial positions must keep the car order on the ring"))
+    end
 
     frames = collect(0:record_every:n_steps)
     frames[end] == n_steps || push!(frames, n_steps)

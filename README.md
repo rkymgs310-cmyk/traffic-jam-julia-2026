@@ -17,6 +17,22 @@
 
 **注意：** 道路長230 m・車両数22台は杉山らの実験を参考にしているが、速度応答などのパラメータは説明用の仮設定であり、2008年の実験を忠実に再現したものではない。車体の長さ・個人差・衝突防止・道路勾配は考慮しない。
 
+## 密度と応答係数による安定・不安定（L=230 m の数値計算）
+次の順に実行する（図は前の3つのCSVを読む）。
+
+    julia --project=. scripts/compare_stability.jl
+    julia --project=. scripts/verify_boundary.jl
+    julia --project=. scripts/check_metastability.jl
+    julia --project=. scripts/plot_stability.jl
+
+出力は results/ の stability_theory.csv、stability_sweep.csv、stability_boundary.csv、metastability.csv、stability_diagram.svg。
+
+- 線形理論（微分方程式）：一様な流れは a < V'(L/N)(1+cos(2π/N)) で不安定。N=22 では a<4.60。a=3 では N=19〜30（約83〜130台/km）が不安定。
+- 微小な乱れの増加率は、6条件で陽的Euler法の線形理論と 0.0002 /s 以内で一致する。
+- 線形安定でも渋滞が残る場合がある。a=3 の N=18 と 31〜34 では、1台のずれ（0.2 m と車間の0.45倍）は消えるが、先に作った渋滞は dt=0.01, 0.005, 0.0025 のいずれでも 3000 s まで残る。N=16, 17 では、試した初期状態の渋滞は消える。
+- 境界の近くでは、成長も減衰も遅い。陽的Euler法は境界をずらす（N=25 の境界は厳密に 4.459、dt=0.01 で 4.568）。
+- a=1 の多くの条件では車の順序が保てず計算が停止する。点の車で衝突回避がないモデルの限界と考えられるが、dt を変えた確認はしていない。
+
 ## 環境
 - Windows 11 + Julia 1.13.x（HP端末でJulia 1.13.4によるテスト・実行を確認）
 - Ubuntu on Windows WSL2 + Julia 1.13.x（Lenovo端末でJulia 1.13.0によるテスト・実行を確認）

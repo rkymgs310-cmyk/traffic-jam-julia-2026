@@ -3,11 +3,11 @@
 作業の規則は `AGENTS.md`。実行手順は `README.md`。
 
 ## 今の状態（まずここを読む）
-- **直近の作業（2026-11-28）**: 12/4の結果レビューの準備は下書きまで完了。`RESULT_REVIEW_2026-12-04.md`、図 `docs/figures/`、`scripts/reproduce_all.jl`、`scripts/check_reported_numbers.jl`。手元でcommitする（pushは別に利用者の確認が必要。`git status -sb` の ahead 表示で未pushを確認する）。
+- **直近の作業（2026-11-28）**: 12/4の結果レビューの準備は下書きまで完了。`RESULT_REVIEW_2026-12-04.md`、図 `docs/figures/`、`scripts/reproduce_all.jl`、`scripts/check_reported_numbers.jl`。`8042089` として2026-11-29にpush済みで、CI成功を確認。ログインなしのGitHubの画面で、資料に埋め込んだ図3枚が表示されることと、リンクの図（0〜120 s）のファイルが取得できることも確認。
   - 再現の確認: `75a8072` の新しい複製（追加したスクリプトは複製へコピー）で `reproduce_all.jl --with-merge`（`--pkgimages=no`）の15工程が成功。照合は31項目すべて一致。複製側のCSVの値を1つ変えると照合が失敗することも確認。同じPCでの確認で、別の端末では未確認。再実行後に `reproduce_all.jl` の見出し表示の1行だけを直した。
   - 残り: 利用者自身が原論文を確認する（資料の論文確認はAIが行った）。発表の練習。tanhの対称性の説明は「共存する組が1つ」という未証明の仮定つき（結果3の「式での証明は未実施」はこの条件付きの説明で置き換える）。
 - `75a8072` はpush済みでCI成功を確認（2026-11-28）。
-- **直近の作業（2026-11-28）**: 利用者の希望は「最先端を目指す、新しい仮説をぶつける」。帯の合体時間の仮説H1を事前登録して検証し、下の「結果4」に記録し、手元でcommitする（pushは別に利用者の確認が必要。`git status -sb` の ahead 表示で未pushを確認する）。
+- **直近の作業（2026-11-28）**: 利用者の希望は「最先端を目指す、新しい仮説をぶつける」。帯の合体時間の仮説H1を事前登録して検証し、下の「結果4」に記録した（`75a8072`、push済み）。
 - **次の一手（候補。利用者に確認してから）**: (a) 非対称な速度関数でH1を試す（κが2つの区間で変わるので、対称性に頼らない検証になる。結果3のRun(I)の問題にもつながる） (b) 係数Cまで理論で出す（前線の相互作用の摂動論） (c) 粗大化・パルス相互作用の一次文献と、OVMの合体時間の先行研究を確認する。授業の締切（12/4, 12/11, 12/18）には結果1〜3の整理が優先。
 
 ### 事前登録した仮説 H1（2026-11-28 21:15、合体実験の前に記録）
@@ -19,7 +19,7 @@
 - Carter, Christiansen, Gaididei, Gorria, Sandstede, Sørensen, Starke "Multi-jam solutions in traffic models with velocity-dependent driver strategies"（本文の主要部を読んだ。刊行年は未確認）: 拡張OVMで複数渋滞の共存を解析。密度が V の中心にある場合は超臨界で一様流と渋滞は共存しない。中心から外れた密度は系統的に調べていないと述べる（結果2の双安定とは矛盾しない）。
 
 - 前の作業（実験推定の係数での再計算、下の結果3）は完了し、`e5e3c70` としてpush済み。このcommitのCIは成功を確認。
-- この再計算と引き継ぎ文書は手元でcommitする（pushは別に利用者の確認が必要）。`git status` で未コミットの変更を、`git status -sb` の ahead 表示で未pushのcommitを確認する。pushするまでGitHub上には反映されない。
+- commitとpushは、それぞれ利用者の確認が必要。`git status` で未コミットの変更を、`git status -sb` の ahead 表示で未pushのcommitを確認する。pushするまでGitHub上には反映されない。
 - **次の一手（候補。利用者に確認してから）**:
   1. Run(I) が合わない理由の整理。tanh型は中心 (h0, v0) について点対称なので、論文の2つの代表点を同時に再現できないという説明を、式で示す。非対称な速度関数の検討。
   2. 実験との比較を発表向けにまとめる（目安: 12/4 結果レビュー）。
@@ -35,7 +35,7 @@
 - **スクリプトが失敗しても results/ に古いCSVが残る**。再現性の比較では、先に対象を削除し、終了コードを確認する（一度、古いファイル同士の一致を見かけたことがある）。
 - `results/` はGit対象外。スクリプトで作り直す。
 - 描画は外部パッケージを使わず、SVG/HTMLを直接書き出す（DLLの問題を避けるため）。
-- 公開リポジトリ: https://github.com/rkymgs310-cmyk/traffic-jam-julia-2026 （CIはUbuntuで `test/runtests.jl` を実行。commit `e5e3c70` までのCI成功を確認済み。それ以降は未確認）。
+- 公開リポジトリ: https://github.com/rkymgs310-cmyk/traffic-jam-julia-2026 （CIはUbuntuで `test/runtests.jl` を実行。commit `8042089` までのCI成功を確認済み。それ以降は `git log` とGitHubのActionsで確認する）。
 - 手元の `refs/original` は、公開前にcommitのメールを書き換える前の控え。pushしない。
 - 非公開のロードマップページ（claude.ai/artifact/QuYJFghSW6HqesjaNvtTBU）は他のAIから開けない可能性がある。要点はこのファイルの「先行研究」にある。2026-11-28の再計算は、このページに未反映の場合がある。
 

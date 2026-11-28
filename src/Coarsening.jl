@@ -23,9 +23,10 @@ end
 """
 Integrate from `(x, v)` with RK4. Every `every` steps `observe(t, h, v)` is
 called; the run stops early when it returns `true`. Returns `(t, x, v)`.
+`ov` is the optimal velocity function (by default the tanh one of `p`).
 """
 function rk4_run(observe, p::OVMParams, x0, v0; dt::Float64, t_max::Float64,
-                 every::Int)
+                 every::Int, ov = h -> optimal_velocity(h, p))
     n = p.n_cars
     length(x0) == length(v0) == n || throw(DimensionMismatch("one x and v per car"))
     (dt > 0 && t_max > 0 && every >= 1) || throw(ArgumentError("bad step settings"))
@@ -39,7 +40,7 @@ function rk4_run(observe, p::OVMParams, x0, v0; dt::Float64, t_max::Float64,
         @inbounds for i in 1:n
             h[i] > 0 || error("car ordering lost")
             dx[i] = v[i]
-            dv[i] = p.response_rate * (optimal_velocity(h[i], p) - v[i])
+            dv[i] = p.response_rate * (ov(h[i]) - v[i])
         end
     end
     t = 0.0
@@ -139,13 +140,13 @@ Initial state from consecutive blocks `[(number_of_cars, headway), ...]`,
 each car at its optimal speed. The headways are shifted by one common amount
 so that they add up to the road length.
 """
-function block_state(p::OVMParams, blocks)
+function block_state(p::OVMParams, blocks; ov = h -> optimal_velocity(h, p))
     gaps = reduce(vcat, (fill(Float64(g), n) for (n, g) in blocks))
     length(gaps) == p.n_cars || throw(DimensionMismatch("blocks must hold n_cars cars"))
     gaps .+= (p.road_length - sum(gaps)) / p.n_cars
     all(>(0), gaps) || throw(ArgumentError("headways must be positive"))
     return (positions = [0.0; cumsum(gaps[1:end-1])],
-            speeds = [optimal_velocity(g, p) for g in gaps])
+            speeds = [ov(g) for g in gaps])
 end
 
 end # module

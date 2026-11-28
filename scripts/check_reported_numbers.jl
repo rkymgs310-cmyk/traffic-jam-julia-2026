@@ -81,7 +81,22 @@ symmetry = [num(r, "h_sum_over_2h0") for r in experiment
 checktrue("Run(I): (h_min + h_max) / 2h0 is within 1.0004..1.0019",
           length(symmetry) == 8 && all(x -> 1.0004 <= x <= 1.0019, symmetry))
 
-# 6. merge times (only if the long steps were run)
+# 6. LWR started from the same developed jam
+waves = Dict(r["quantity"] => num(r, "value") for r in table("lwr_waves.csv"))
+check("chord (Rankine-Hugoniot) speed of the jam plateaus", waves["chord_speed"], -7.850, 0.001)
+checktrue("neither jam edge is a single LWR entropy shock",
+          waves["upstream_single_shock_admissible"] == 0 &&
+          waves["downstream_single_shock_admissible"] == 0)
+check("LWR upstream shock speed", waves["upstream_shock_speed"], -10.29, 0.005)
+check("LWR downstream shock speed", waves["downstream_shock_speed"], -8.80, 0.005)
+check("LWR plateau lifetime", waves["jam_plateau_lifetime"], 35.7, 0.05)
+at300 = only(filter(r -> num(r, "time_s") == 300, table("lwr_evolution.csv")))
+check("OVM density range at 300 s",
+      num(at300, "ovm_max_density") - num(at300, "ovm_min_density"), 0.109, 0.0005)
+check("LWR density range at 300 s",
+      num(at300, "lwr_max_density") - num(at300, "lwr_min_density"), 0.028, 0.0005)
+
+# 7. merge times (only if the long steps were run)
 if isfile(joinpath(RESULTS, "merge_law.csv"))
     kappa = Dict(num(r, "a_1_s") => num(r, "kappa_per_car")
                  for r in table("merge_prediction.csv"))

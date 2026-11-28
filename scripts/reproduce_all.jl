@@ -11,7 +11,7 @@
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 const BASIC = ["run_ovm", "compare_response", "plot_spacetime", "measure_wave_speed",
     "compare_stability", "verify_boundary", "check_metastability", "plot_stability",
-    "animate_ring", "compare_experiment"]
+    "animate_ring", "compare_experiment", "compare_lwr", "predict_asymmetric"]
 const MERGE = ["predict_merge_rate", "test_merge_law", "verify_merge_law",
     "plot_merge_law"]
 

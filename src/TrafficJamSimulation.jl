@@ -15,6 +15,8 @@ Base.@kwdef struct OVMParams
     max_speed::Float64 = 16.7
     critical_gap::Float64 = 10.0
     transition_width::Float64 = 3.5
+    # constant added to V(h); 0 keeps V(0) = 0. Used for fitted OV functions.
+    velocity_offset::Float64 = 0.0
 end
 
 function validate(p::OVMParams)
@@ -24,6 +26,7 @@ function validate(p::OVMParams)
     p.max_speed > 0 || throw(ArgumentError("max_speed must be positive"))
     p.critical_gap > 0 || throw(ArgumentError("critical_gap must be positive"))
     p.transition_width > 0 || throw(ArgumentError("transition_width must be positive"))
+    isfinite(p.velocity_offset) || throw(ArgumentError("velocity_offset must be finite"))
     return nothing
 end
 
@@ -38,7 +41,7 @@ function optimal_velocity(h::Real, p::OVMParams)
     p.transition_width > 0 || throw(ArgumentError("transition_width must be positive"))
     return p.max_speed / 2 *
            (tanh((h - p.critical_gap) / p.transition_width) +
-            tanh(p.critical_gap / p.transition_width))
+            tanh(p.critical_gap / p.transition_width)) + p.velocity_offset
 end
 
 """

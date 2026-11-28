@@ -69,7 +69,7 @@ end
 
 with_response(p, a) = typeof(p)(road_length=p.road_length, n_cars=p.n_cars,
     response_rate=a, max_speed=p.max_speed, critical_gap=p.critical_gap,
-    transition_width=p.transition_width)
+    transition_width=p.transition_width, velocity_offset=p.velocity_offset)
 
 """
 Amplitude [m] of Fourier mode `m` (in car index) of the headway disturbance,

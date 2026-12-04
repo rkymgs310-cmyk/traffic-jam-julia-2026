@@ -17,7 +17,7 @@ Antigravity は1つの規則ファイルを24,000バイトで切り捨てるの�
 - 数値計算の結果と実験の測定値を混同しない。未検証・未読のことは、そう書く。
 - 論文の数値や主張は原文で確認する。記憶や検索の要約だけで書かない。
 - commit・push・PR・mergeは利用者の確認を取ってから。`git push --all`、`--mirror`、force push は使わない。
-- commitの作者・記録者の名前とメールは、直近のcommitと同じもの（`git log -1 --format='%an <%ae>'` で確認。GitHubのnoreplyアドレス）をcommitごとに指定する。
+- commitの作者・記録者の名前とメールは、GitHubのnoreplyアドレス（`…@users.noreply.github.com`）をcommitごとに指定する。値は `git log -1 --no-merges --format='%an <%ae>' --author=noreply` で確認する。**merge commitの作者や手元の `git config` の値は使わない**（利用者がGitHubの画面でmergeしたcommitには個人のメールが記録されることがあり、利用者はそれを了承済み。AIのcommitには使わない）。commit後に `git log -1 --format='%ae %ce'` が両方noreplyであることを確かめてからpushする。
 - WindowsのSmart App Controlなどのセキュリティ設定は変えない。WSLを前提にしない。
 - このリポジトリは公開されている。個人情報、認証情報、論文のPDF、利用条件を確認していないデータを入れない。
 

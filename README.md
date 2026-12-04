@@ -14,6 +14,31 @@
 円形道路を走る車列に小さな乱れを与えると、車間距離や速度の変動は減衰するのか、増幅するのか。
 条件を変えると渋滞の発生・伝播はどう変化するか。
 
+## 現在の焦点：渋滞が持続する条件と、その見方
+研究全体の目的は渋滞の原因の理解。現在は、発達した渋滞を与えたときに、どのモデル・条件なら混雑のむらが持続するかを比較する。発生条件とは区別する。
+
+**道路と車の動きを絵で見る：**
+
+    julia --pkgimages=no --project=. scripts/animate_persistence.jl
+
+`results/persistence_animation.html` をブラウザで開き「再生」。左はOVMの80台の車（色は速度、橙枠は同じ1台）、右はLWRの密度帯。車は反時計回り、混雑の帯は逆向きに動く。再生・停止・倍率・時刻移動に対応。発達した渋滞から始める持続の比較で、発生過程ではない。車の位置は0.2秒ごと、密度は2秒ごとの計算結果を表示用に補間する。密度帯は隣接4セルの平均で、LWRに架空の車は置かない。
+
+生成後の確認：`node test/test_persistence_animation.cjs`。実際のEdgeでの再生・停止・時刻移動と画面幅の確認：`node test/test_persistence_animation.cjs --browser`（Windows・Edge・Node.jsが必要）。
+
+アニメーションと比較画面の下部「この計算の条件」に、モデルの式、係数、初期配置、準備計算と動画0秒の違い、数値解法を表示する。初期値の要約は実行値から生成する。準備では40個ずつの車間5.6/14.4 m、各車の速度V(h)からOVMで600秒発達させる。LWRにはその発達後の高密度・低密度を持つ矩形を置き、台数80台に合わせて幅を決める。比較画面のOVM/LWRは初期境界の形まで同じではなく、Padé近似の計算もこの2画面には含まない。
+
+    julia --pkgimages=no --project=. scripts/visualize_persistence.jl
+
+`results/persistence_comparison.html` をブラウザで開くと、時刻を動かしてOVMとLWRの密度・速度の空間分布を比較できる。密度差・速度差の時系列は `persistence_ranges.svg`、元の数値は `persistence_metrics.csv`、検証は `persistence_checks.txt`。既存の結果CSVを読み回さず、その実行で計算し直す。小さな診断テストと、時間刻み・格子・保存量の確認も実行する。
+表示用JavaScriptの初期・中間・最終フレームの確認は、生成後に `node test/test_persistence_view.cjs`（Node.jsがある場合）。
+
+現状の定義は用途別で、統一された実験上の渋滞定義ではない：
+- `Stability.classify_outcome`：最後の100秒で速度差が常に1 m/sより大きく、平均が直前100秒から5%未満しか変化しなければ `jam`。常に0.05 m/s未満で最大値が増加していなければ `decayed`、それ以外は `undecided`。一部の既存調査では窓を200秒に指定する。有限時間の便宜的判定で、低速域の存在や永久の持続を保証しない。
+- LWR比較：密度の最大値と最小値の差を追う。減少は均一化の方向を示すが、それだけで完全解消と判定しない。
+- 本数・合体：車間距離のしきい値を横切る境目から区間を数える。
+
+この可視化はN=80、L=800 m、a=3 /s、600秒発達後の300秒を対象とする。OVMの滑らかな境目とLWRの矩形初期値には差があり、空間の扱いも違う。速度調整時間だけを持続の原因として分離した比較ではない。次は同じモデル内で応答係数を変え、空間近似の効果と分けて調べる。
+
 ## 最初のモデル：最適速度モデル（OVM）
 車を1台ずつ扱う離散モデル。各車の位置 x_i、速度 v_i、前車までの距離 h_i に対して、
 - dx_i/dt = v_i
@@ -57,6 +82,8 @@
     julia --project=. scripts/verify_merge_law.jl
     julia --project=. scripts/plot_merge_law.jl
 
+合体時間の指数則そのものは Yang ら（arXiv:1407.3177）が数値計算で報告している。指数を裾の式から計算した値と、その公開された図との照合は `scripts/check_yang2016.jl`（解釈の注意は HANDOFF.md の結果6）。
+
 仮説：合体時間は最短区間の長さ d（台数）に対して exp(κd) で長くなる。κ は大きい渋滞1つの計算と、前線の裾を線形化した式 s²μ² + a s μ − a V′ (e^μ − 1) = 0 から、合体実験の前に求めた。事前に決めた基準（傾きの差10%以内など）では棄却されなかった（差は a=3 で +0.2%、a=2.5 で −5.3%、独立な点は4点と3点）。ただし事前に決めた d の測定時刻（40〜60 s）は帯の形成が終わる前の場合があり、台数を増やした確認の1組は大きく外れた。結果を見た後の解析では、合体までの残り時間でそろえると各計算の d(t) は0.06台以内で重なる。新規の発見とは主張しない。詳細と限界は HANDOFF.md の結果4。
 
 ## 連続モデルLWRとの比較
@@ -64,11 +91,20 @@
 
 同じ速度関数の保存則 ∂ρ/∂t+∂q/∂x=0（q=ρV(1/ρ)）をGodunov法で解き、発達した渋滞から始めてOVMと比べる（results/lwr_*.csv, lwr_comparison.svg）。この q は ρ=1/h_c で凸凹が入れ替わり、OVMの渋滞の2つの境目はどちらも1本の衝撃波にならない。LWRの渋滞は「衝撃波＋扇形」に分かれて崩れる（数値と理論の計算。300 s の密度の幅は OVM 0.109、LWR 0.028 台/m）。
 
-## 非対称な速度関数での仮説H2（予測まで）
+## 車の番号を座標にした連続モデル
+    julia --project=. scripts/compare_continuum.jl
+    julia --project=. scripts/verify_continuum_merge.jl
+
+「前の車との差」を微分で近似した連続モデルを、OVMと比べる（2番目は10分以上かかる）。結果と限界は HANDOFF.md の結果8。
+
+## 非対称な速度関数での仮説H2
     julia --project=. scripts/predict_asymmetric.jl
     julia --project=. scripts/test_asymmetric_merge.jl --control
 
-予測と判定基準は HANDOFF.md のH2。非対称な条件の合体実験（`--registered`）は、予測をpushした後に実行する。
+予測と判定基準は HANDOFF.md のH2。予測をpushした（`7b56ae1`）後に合体実験を実行し、事前の基準では棄却されなかった（傾きの差は1.6%以内）。
+
+    julia --project=. scripts/test_asymmetric_merge.jl --registered
+    julia --project=. scripts/verify_h2.jl
 
 ## 他のAI・別の担当者への引き継ぎ
 `AGENTS.md`（作業の規則）→ `HANDOFF.md`（今の状態、次の一手、結果）の順に読む。

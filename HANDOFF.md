@@ -7,7 +7,7 @@
 
 | 担当AI | ブランチ / worktree | 内容 | 次の一手 | 更新 |
 |---|---|---|---|---|
-| Claude Code | `ai/claude-code/verify-peer-review` / `../tj-worktrees/claude-verify-peer-review` | マルチAI手順5の試行: Antigravityの査読（ブランチ `ai/antigravity/peer-review-2026-12-04`、`docs/peer_review_2026-12-04.md`）の数値・文献の主張を独立に検証し、結果を `docs/peer_review_2026-12-04_verification.md` に記録 | 検証の計算と文献照合 | 2026-12-04 |
+| （なし） | | | | |
 
 ## 研究の現在地
 - 目的は渋滞の原因の理解。当面は発達した渋滞の持続条件の検証（下の「研究再開」「持続の再確認」）。
@@ -16,6 +16,7 @@
 - 未確認のまま: 新しい複製での `reproduce_all.jl --with-merge`（結果5以降の追加後は未実行）、実画面のEdgeでのアニメーション操作（画面なしEdgeでは確認済み）。
 
 ## 直近の記録（新しい順）
+- **Antigravityの査読の検証（2026-12-04、完了、Claude Code、マルチAI手順5の試行）**: 対象はブランチ `ai/antigravity/peer-review-2026-12-04`（`4467bf8`）の `docs/peer_review_2026-12-04.md`。結果は `docs/peer_review_2026-12-04_verification.md`、再現は `julia --pkgimages=no --project=. scripts/check_peer_review.jl`（src/を使わない独立計算）。**項目1は反証**: 三角形（凹）基本図のLWRでも、外側が自由流なら渋滞は約30 sで消える（1600/3200セルで同じ。理論: 後ろの衝撃波−2.675 m/s、前は−w=−6 m/sで溶ける）。凹な一次LWRでは渋滞の出口の流れが最大流量になるため。既存の結論「一次LWRはOVMの渋滞を保てない」は非凹性に限らず成り立つ。確認: 項目2（V′(0)=0.03127）、4（N=25,a=4.5,large,dt=0.005 は成長中なのに `jam`）、5（a_c=4.459410）、6（比14.61/15.25/15.61）、8（上端1台分の割合 1−e^{−κ}=0.654〜0.780、ただし偏りの影響は未検証）、11（コード）、4章の文書不一致3点。文献27件をCrossrefで照合し、Orosz ら2010のDOI（正: `10.1098/rsta.2010.0205`）とIgarashi ら1999（正: PRL 83, 718）の2件が誤り。Antigravityのブランチは main と HANDOFF.md で衝突する（未解消）。
 - **マルチAI体制の導入・手順2〜4（2026-12-04、完了、Claude Code）**: ブランチ `ai/claude-code/multi-ai-rules` の `a6ff41f`（`.gitattributes` でLFに統一、CIで `animate_persistence.jl` の生成とNodeテスト2本を追加）と `b0dca1b`（AGENTS.mdに役割分担・Git運用・品質基準・別AIによる検証、HANDOFF冒頭の再構成）。worktreeで runtests.jl・生成・Nodeテストが成功、GitHubのCIでも追加した各手順を含め成功（run 47254218748）。PR #1 を利用者がmerge（`761a7d1`、2026-12-04）。worktree・手元とGitHubのブランチを削除。PRの作成・mergeは利用者がGitHubの画面で行う（この端末に `gh` はない）。**注意**: GitHubの画面でのmerge commit `761a7d1` の作者に、noreplyでない個人のメールが記録された。利用者は「記録されてもよい」と判断（2026-12-04）したので、履歴は書き換えず、GitHubの設定も変えない。AIが作るcommitは引き続きnoreplyにする（AGENTS.mdの作者の規則を、merge commitを拾わない `--no-merges --author=noreply` の形に修正）。残り: 手順5（例: Codexが実装→Claude Codeが検証→利用者がmerge、を1つの作業で試す。題材は未定）。
 - **マルチAI体制の導入・手順1（2026-12-04、完了、Claude Code）**: 利用者が設計案（AGENTS.mdを正本、作業ごとにブランチ+worktree、別AIによる検証、PRで利用者がmerge）を承認。手順1として未コミット成果を3つのcommitに分割: A=結果6〜8（Continuum.jl・test_continuum.jl・runtests.jl・検証スクリプト・reproduce_all/check_reported_numbers・図・レビュー資料）、B=持続の比較とアニメーション、C=README・HANDOFF。各commitを新しいworktreeでテストしてから次へ。結果: A=`300492d`（新しいworktreeで `julia --pkgimages=no --project=. test/runtests.jl` 348件成功、約1分）、B=`fc6f691`（新しいworktreeで `animate_persistence.jl` 成功・約30 s、出力の数値は下の記録と一致、`node test/test_persistence_view.cjs` と `test_persistence_animation.cjs`（--browserなし）成功）、C=`f3d4a22`（README・HANDOFF）。利用者の確認後にmainへ直接push（体制を決める前の成果のため。以後はPR）、`f3d4a22` のCI成功を確認。Antigravityはリポジトリ直下の AGENTS.md を自動で読む（公式 https://antigravity.google/docs/rules.md で確認。1ファイル24,000バイトで切り捨て）ので、GEMINI.md は作らない。
 - **初期条件・モデルの明示完了（2026-12-04）**: アニメーションと比較図の両方に「この計算の条件」を追加。道路800 m/80台、準備の40車間ずつ5.6/14.4 mとv=V(h)、OVMで600 s発達後を動画0 sとすること、LWRの矩形幅の台数保存による決め方、OVM/LWRの式・Vの係数・a=3 /s（1/aは反応待ち時間ではない）、RK4 dt=0.05とGodunov1600セル/CFL0.9、保存間隔と表示補間、初期境界の不一致、Padé近似は表示していない点を明記。発達後の車間・実速度・密度・矩形幅は `visualize_persistence.jl` の実行値から共有HTMLを生成する。`animate_persistence.jl` 再実行で既存15件＋軌跡/帯の2確認成功。Nodeの両表示テストとEdge実時間操作、条件欄スクリーンショット、git diff --check成功。初期条件・モデルの計算式は変更していない。原典の収集作業の記録は保持、commit/pushなし。

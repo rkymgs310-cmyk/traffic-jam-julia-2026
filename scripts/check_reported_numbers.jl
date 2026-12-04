@@ -96,7 +96,45 @@ check("OVM density range at 300 s",
 check("LWR density range at 300 s",
       num(at300, "lwr_max_density") - num(at300, "lwr_min_density"), 0.028, 0.0005)
 
-# 7. merge times (only if the long steps were run)
+# 7. continuum models (car-number coordinate)
+fronts = table("continuum_fronts.csv")
+for (model, hj, hf, wave, mu) in (("lattice", 5.60, 14.40, -7.85, 1.457),
+        ("pade1", 5.06, 14.94, -6.71, 1.629), ("pade2", 5.58, 14.42, -7.80, 1.468))
+    r = first(filter(r -> r["model"] == model, fronts))
+    check("$model jam headway", num(r, "h_jam_m"), hj, 0.005)
+    check("$model free headway", num(r, "h_free_m"), hf, 0.005)
+    check("$model wave speed", num(r, "wave_speed_m_s"), wave, 0.005)
+    check("$model slower tail rate", num(r, "slower_rate"), mu, 0.001)
+end
+
+# 8. H2 (only if the long steps were run)
+if isfile(joinpath(RESULTS, "asym_merge_registered.csv"))
+    rows = table("asym_merge_registered.csv")
+    worst = 0.0
+    for nu in ("4.0", "3.0"), kind in ("jam", "free")
+        sel = filter(r -> r["nu"] == nu && r["small_segment"] == kind &&
+                          r["fitted_slope"] != "NaN", rows)
+        checktrue("H2 nu=$nu $kind has at least 3 counting runs", length(sel) >= 3)
+        v = sort([num(r, "fitted_slope") for r in sel])
+        n = length(v)
+        med = isodd(n) ? v[(n+1)÷2] : (v[n÷2] + v[n÷2+1]) / 2
+        global worst = max(worst, abs(med / num(sel[1], "predicted_kappa") - 1))
+    end
+    check("H2 largest slope deviation [%]", 100worst, 1.53, 0.05)
+else
+    println("skip  H2 numbers (run reproduce_all.jl --with-merge)")
+end
+
+# 9. published merge-time scales of Yang et al. (log10 reading, see HANDOFF.md)
+if isfile(joinpath(RESULTS, "yang2016_comparison.csv"))
+    dev = [abs(num(r, "n0_predicted_if_log10") / num(r, "n0_figure") - 1)
+           for r in table("yang2016_comparison.csv")]
+    check("Yang figure: points within 1.6%", count(<=(0.016), dev), 8, 0)
+else
+    println("skip  Yang comparison (run reproduce_all.jl --with-merge)")
+end
+
+# 10. merge times (only if the long steps were run)
 if isfile(joinpath(RESULTS, "merge_law.csv"))
     kappa = Dict(num(r, "a_1_s") => num(r, "kappa_per_car")
                  for r in table("merge_prediction.csv"))

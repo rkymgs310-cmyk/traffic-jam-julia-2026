@@ -14,3 +14,15 @@ jobs:
         run: julia --project=. -e 'using Pkg; Pkg.instantiate()'
       - name: Run unit tests
         run: julia --project=. test/runtests.jl
+      # The page checks read results/persistence_*.html, which this script generates
+      # (it also runs its own numerical checks). The --browser check needs Edge on
+      # Windows and is run by hand, not here.
+      - name: Generate persistence pages
+        run: julia --project=. scripts/animate_persistence.jl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run page tests
+        run: |
+          node test/test_persistence_view.cjs
+          node test/test_persistence_animation.cjs

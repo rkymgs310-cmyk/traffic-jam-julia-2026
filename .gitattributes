@@ -1,0 +1,7 @@
+# Keep LF in the repository and in working trees on every OS and tool
+# (Claude Code, Codex, Antigravity), so that line endings never show up as diffs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary

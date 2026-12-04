@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>車と渋滞の動きを見る</title>
+<style>
+:root{font-family:system-ui,'Yu Gothic',sans-serif;color:#182d3c;background:#f3f6f8}*{box-sizing:border-box}body{max-width:1200px;margin:0 auto;padding:28px 24px}h1{font-size:30px;margin:4px 0 8px;letter-spacing:.02em}p{line-height:1.75}header p{color:#536577;margin:0 0 22px}.toolbar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:white;padding:18px 22px;border:1px solid #dce5eb;border-radius:14px}button,select{font:inherit;border:1px solid #c5d2dc;border-radius:8px;background:white;padding:9px 16px;cursor:pointer}button.primary{background:#174d78;color:white;min-width:110px;border-color:#174d78}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #eea348;outline-offset:3px}.time{font-size:24px;font-variant-numeric:tabular-nums;margin-left:auto}input{width:100%;accent-color:#174d78}.panels{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}.panel{background:white;border:1px solid #dce5eb;border-radius:16px;overflow:hidden}.intro{padding:20px 22px 0}.eyebrow{font-size:12px;letter-spacing:.12em;color:#607688}h2{font-size:22px;margin:5px 0}.intro p{font-size:14px;color:#526577;margin:6px 0}.scene{width:100%;display:block}.legend{padding:0 24px 22px;font-size:13px}.gradient{height:10px;border-radius:8px;background:linear-gradient(to right,rgb(218,235,246),rgb(13,59,99));margin:8px 0}.ends{display:flex;justify-content:space-between;color:#526577}.watch{background:#eaf1f6;padding:18px 22px;border-radius:12px;margin-top:20px;line-height:1.85}.watch strong{color:#174d78}.note{font-size:13px;color:#647480}details{margin-top:16px}summary{cursor:pointer}svg text{font-family:system-ui,sans-serif}button:hover{filter:brightness(.96)}@media(max-width:760px){body{padding:18px 12px}.panels{grid-template-columns:1fr}.time{margin-left:0}h1{font-size:25px}}
+</style>
+<header><div class="eyebrow">円形道路の交通シミュレーション</div><h1>車は前へ。渋滞は、どちらへ？</h1><p>左は車を1台ずつ、右は道路の混み具合を計算。同じ時刻の動きを並べて見ます。</p></header>
+<div class="toolbar"><button class="primary" id="play" aria-label="再生">▶ 再生</button><button id="reset">最初に戻す</button><label>再生速度 <select id="rate"><option value="1">1倍</option><option value="3" selected>3倍</option><option value="6">6倍</option><option value="12">12倍</option></select></label><output id="clock" class="time">0.0 秒 / 300 秒</output><input id="time" type="range" min="0" max="300" step="0.1" value="0" aria-label="シミュレーションの時刻"></div>
+<main class="panels">
+<section class="panel"><div class="intro"><div class="eyebrow">離散モデル · OVM</div><h2>車を1台ずつ見る</h2><p>車間が詰まると減速し、空くと加速します。橙の枠の1台を追ってみてください。</p></div><svg id="cars" class="scene" viewBox="0 0 540 470" role="img" aria-label="円形道路を反時計回りに走る80台の車"></svg><div class="legend">車の色＝速度（どの時刻も同じ尺度）<div class="gradient"></div><div class="ends"><span>速い 60 km/h</span><span>遅い 0 km/h</span></div></div></section>
+<section class="panel"><div class="intro"><div class="eyebrow">連続モデル · LWR</div><h2>混み具合の流れを見る</h2><p>濃い部分ほど車が密集しています。色の帯が動き、ほどけていく様子を見ます。</p></div><svg id="density" class="scene" viewBox="0 0 540 470" role="img" aria-label="同じ円形道路上のLWRの密度分布"></svg><div class="legend">道路の色＝密度（どの時刻も同じ尺度）<div class="gradient"></div><div class="ends"><span>空いている 0 台/km</span><span>混んでいる 200 台/km</span></div></div></section>
+</main>
+<div class="watch"><strong>見どころ：</strong>左の橙枠の車は反時計回りに進みます。濃い色の車が集まる場所は、時計回りに移ります。<br>その場所で車が減速し、抜けると加速するため、同じ車がずっと渋滞を作っているわけではありません。</div>
+<p class="note">円周800 m・80台。すでに発達した渋滞から300秒を再生します。車の絵は見やすい大きさで、実際の車体寸法ではありません。右は密度場の計算で、車1台ずつの軌跡は描いていません。</p>
+<style>.conditions{margin-top:24px;padding:24px;background:white;border:1px solid #dce5eb;border-radius:16px}.conditions h3{margin-top:26px;font-size:18px}.conditions table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.8}.conditions th,.conditions td{padding:12px;border-bottom:1px solid #e2e8ed;text-align:left;vertical-align:top}.conditions th{width:24%;min-width:90px}.conditions p,.conditions li{font-size:14px;line-height:1.9}.conditions li{margin-bottom:10px}.equation{font-family:ui-monospace,monospace;overflow-wrap:anywhere;padding:12px;background:#f3f6f8;margin:10px 0;line-height:1.9}.conditions ol{padding-left:22px}</style>
+__CONDITIONS__
+<script>
+'use strict';
+const data=__SIMULATION_DATA__;
+const NS='http://www.w3.org/2000/svg', L=data.length, end=data.duration;
+const carScene=document.getElementById('cars'), densityScene=document.getElementById('density');
+const slider=document.getElementById('time'), play=document.getElementById('play'), rate=document.getElementById('rate');
+let time=0, playing=false, previous=null;
+function node(tag,attrs,parent){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.appendChild(n);return n;}
+function text(parent,x,y,value,attrs={}){const n=node('text',{x,y,'text-anchor':'middle',...attrs},parent);n.textContent=value;return n;}
+// Increasing road coordinate is counterclockwise; x=0 is the right-hand mark.
+function point(x,r=173){const a=2*Math.PI*x/L;return [270+r*Math.cos(a),232-r*Math.sin(a)];}
+function base(scene,label){node('circle',{cx:270,cy:232,r:173,fill:'none',stroke:'#e9eef2','stroke-width':34},scene);node('circle',{cx:270,cy:232,r:173,fill:'none',stroke:'#b8c7d2','stroke-width':1,'stroke-dasharray':'4 8'},scene);
+ for(const [x,title] of [[0,'0 / 800 m'],[200,'200 m'],[400,'400 m'],[600,'600 m']]){const [px,py]=point(x,213);text(scene,px,py+4,title,{'font-size':12,fill:'#6b7d8d'});}
+ text(scene,270,211,label,{'font-size':17,'font-weight':600,fill:'#25475f'});
+ text(scene,270,239,'車の進む向き ↺',{'font-size':15,fill:'#526d80'});
+ text(scene,270,263,'反時計回り',{'font-size':12,fill:'#7b8e9d'});
+ // Tangent arrow near top: counterclockwise motion points left.
+ node('path',{d:'M300 40 H251 L260 34 M251 40 L260 46',fill:'none',stroke:'#688296','stroke-width':2},scene);
+}
+base(carScene,'80台の車');base(densityScene,'道路の密度');
+const vehicles=Array.from({length:data.cars[0][0].length},(_,i)=>{const g=node('g',{'data-car':i},carScene);const rect=node('rect',{x:-3.3,y:-2.8,width:6.6,height:5.6,rx:1.5,stroke:i===0?'#e58b25':'#fff','stroke-width':i===0?2:0.5},g);node('rect',{x:.5,y:-1.7,width:1.5,height:3.4,rx:.5,fill:'#fff','fill-opacity':.65},g);return {g,rect};});
+const bands=Array.from({length:data.density[0].length},(_,i)=>{const a=i*L/data.density[0].length,b=(i+1)*L/data.density[0].length;const [x1,y1]=point(a),[x2,y2]=point(b);return node('path',{d:`M${x1} ${y1} A173 173 0 0 0 ${x2} ${y2}`,fill:'none','stroke-width':29,'stroke-linecap':'butt'},densityScene);});
+const track=node('circle',{r:12,fill:'none',stroke:'#e58b25','stroke-width':2},carScene);
+function shade(q){q=Math.max(0,Math.min(1,q));return `rgb(${Math.round(218-205*q)},${Math.round(235-176*q)},${Math.round(246-147*q)})`;}
+function bracket(t,step,n){const u=Math.max(0,Math.min(t,end))/step,i=Math.min(Math.floor(u),n-1);return [i,Math.min(i+1,n-1),u-i];}
+function mix(a,b,w){return a+(b-a)*w;}
+function draw(){const [i,j,w]=bracket(time,data.carStep,data.cars.length),a=data.cars[i],b=data.cars[j];
+ vehicles.forEach(({g,rect},k)=>{const x=mix(a[0][k],b[0][k],w),v=mix(a[1][k],b[1][k],w),[px,py]=point(x);g.setAttribute('transform',`translate(${px} ${py}) rotate(${-90-360*x/L})`);rect.setAttribute('fill',shade(1-v/16.7));if(k===0){track.setAttribute('cx',px);track.setAttribute('cy',py);}});
+ const [m,n,z]=bracket(time,data.bandStep,data.density.length);bands.forEach((band,k)=>band.setAttribute('stroke',shade(mix(data.density[m][k],data.density[n][k],z)/.2)));
+ slider.value=time;document.getElementById('clock').textContent=`${time.toFixed(1)} 秒 / 300 秒`;
+}
+function updateButton(){play.textContent=playing?'❚❚ 一時停止':'▶ 再生';play.setAttribute('aria-label',playing?'一時停止':'再生');}
+function setTime(t){time=Math.max(0,Math.min(end,t));draw();}
+play.addEventListener('click',()=>{if(time>=end)time=0;playing=!playing;previous=null;updateButton();draw();});
+document.getElementById('reset').addEventListener('click',()=>{playing=false;previous=null;setTime(0);updateButton();});
+slider.addEventListener('input',()=>{playing=false;previous=null;setTime(+slider.value);updateButton();});
+document.addEventListener('visibilitychange',()=>{previous=null;});
+function tick(stamp){if(playing&&previous!==null){time=Math.min(end,time+(stamp-previous)/1000*(+rate.value));if(time>=end){playing=false;updateButton();}draw();}previous=stamp;requestAnimationFrame(tick);}
+draw();requestAnimationFrame(tick);
+</script></html>

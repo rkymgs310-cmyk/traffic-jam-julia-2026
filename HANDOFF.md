@@ -7,7 +7,7 @@
 
 | 担当AI | ブランチ / worktree | 内容 | 次の一手 | 更新 |
 |---|---|---|---|---|
-| （なし） | | | | |
+| Claude Code | `ai/claude-code/verify-peer-review` / `../tj-worktrees/claude-verify-peer-review` | マルチAI手順5の試行: Antigravityの査読（ブランチ `ai/antigravity/peer-review-2026-12-04`、`docs/peer_review_2026-12-04.md`）の数値・文献の主張を独立に検証し、結果を `docs/peer_review_2026-12-04_verification.md` に記録 | 検証の計算と文献照合 | 2026-12-04 |
 
 ## 研究の現在地
 - 目的は渋滞の原因の理解。当面は発達した渋滞の持続条件の検証（下の「研究再開」「持続の再確認」）。
